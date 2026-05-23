@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סימולטור הישרדות — ג'ורנאדה אחרונה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;900&family=Noto+Serif+Hebrew:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e1a;--surface:#111827;--surface2:#1a2236;--border:rgba(255,255,255,0.08);
+  --text:#f0f4ff;--muted:#7b8db0;--accent:#e8c84a;
+  --green:#22c55e;--green-bg:rgba(34,197,94,0.08);--green-border:rgba(34,197,94,0.3);
+  --red:#ef4444;--red-bg:rgba(239,68,68,0.08);--red-border:rgba(239,68,68,0.3);
+  --amber:#f59e0b;--amber-bg:rgba(245,158,11,0.08);--amber-border:rgba(245,158,11,0.3);
+  --blue:#3b82f6;--blue-bg:rgba(59,130,246,0.1);--blue-border:rgba(59,130,246,0.3);
+  --purple:#a855f7;--purple-bg:rgba(168,85,247,0.08);--purple-border:rgba(168,85,247,0.3);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Rubik',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+.hero{background:linear-gradient(180deg,#0d1a3a 0%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:2rem 1.5rem 1.75rem;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:500px;height:200px;background:radial-gradient(ellipse,rgba(232,200,74,0.1) 0%,transparent 70%);pointer-events:none;}
+.hero-tag{display:inline-block;background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:.85rem;}
+.hero h1{font-family:'Noto Serif Hebrew',serif;font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;line-height:1.2;margin-bottom:.4rem;color:#fff;}
+.hero h1 span{color:var(--accent);}
+.hero-sub{font-size:13px;color:var(--muted);max-width:440px;margin:0 auto;line-height:1.6;}
+.ass-row{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:1rem;}
+.ass{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:600;}
+.ass.green{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green);}
+.ass.red{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red);}
+
+.main{max-width:620px;margin:0 auto;padding:1.75rem 1.25rem 4rem;}
+
+/* MODE TOGGLE */
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:12px;overflow:hidden;border:1px solid var(--border);margin-bottom:1.5rem;}
+.mode-btn{padding:12px 10px;background:var(--surface);color:var(--muted);font-family:'Rubik',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;text-align:center;line-height:1.4;}
+.mode-btn:first-child{border-right:1px solid var(--border);}
+.mode-btn.active{background:var(--surface2);color:var(--text);}
+.mode-tag{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px;}
+.mode-btn.active .mode-tag{color:var(--accent);}
+
+.section-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.65rem;}
+
+/* SCENARIO GRID */
+.scen-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.25rem;}
+@media(max-width:420px){.scen-grid{grid-template-columns:1fr;}}
+.scen-btn{padding:13px 12px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'Rubik',sans-serif;font-size:13px;font-weight:500;cursor:pointer;text-align:center;transition:all .15s;line-height:1.4;}
+.scen-btn:hover{border-color:rgba(255,255,255,0.2);background:var(--surface2);}
+.scen-btn .st{font-size:14px;font-weight:700;display:block;margin-bottom:3px;}
+.scen-btn .ss{font-size:11px;color:var(--muted);display:block;}
+.scen-btn.sel{border-color:var(--blue);background:var(--blue-bg);}
+.scen-btn.sel .ss{color:#93c5fd;}
+.scen-btn.special{border-color:var(--green-border);background:var(--green-bg);}
+.scen-btn.special .ss{color:#86efac;}
+
+/* RESULT */
+.result-card{border-radius:14px;border:1px solid;padding:1.4rem;margin-top:.25rem;animation:fadeUp .3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.result-card.safe{background:var(--green-bg);border-color:var(--green);}
+.result-card.danger{background:var(--red-bg);border-color:var(--red);}
+.result-icon{font-size:1.8rem;margin-bottom:.35rem;}
+.result-title{font-family:'Noto Serif Hebrew',serif;font-size:1.3rem;font-weight:900;margin-bottom:.35rem;}
+.result-card.safe .result-title{color:var(--green);}
+.result-card.danger .result-title{color:var(--red);}
+.result-desc{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:.9rem;}
+
+.box{border-radius:10px;background:rgba(0,0,0,0.22);padding:.9rem;margin-bottom:.65rem;}
+.box-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;}
+.rrow{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;font-size:13px;font-weight:500;margin-bottom:3px;}
+.rrow:last-child{margin-bottom:0;}
+.rrow.down{background:rgba(239,68,68,0.13);color:#fca5a5;}
+.rrow.up{background:rgba(34,197,94,0.09);color:#86efac;}
+.rrow .rbadge{margin-right:auto;font-size:10px;padding:2px 7px;border-radius:7px;font-weight:700;}
+.rrow.down .rbadge{background:rgba(239,68,68,0.25);color:var(--red);}
+.rrow.up .rbadge{background:rgba(34,197,94,0.18);color:var(--green);}
+
+.int-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:rgba(0,0,0,0.18);margin-bottom:3px;font-size:13px;}
+.int-row.faded{opacity:.5;}
+.int-pos{width:16px;font-size:11px;color:var(--muted);font-weight:600;flex-shrink:0;}
+.int-name{flex:1;font-weight:600;}
+.int-pts{font-size:12px;color:var(--muted);}
+.int-badge{font-size:10px;padding:2px 7px;border-radius:7px;font-weight:700;}
+.int-badge.s{background:rgba(34,197,94,0.18);color:var(--green);}
+.int-badge.r{background:rgba(239,68,68,0.2);color:var(--red);}
+.reason{font-size:11px;color:var(--muted);margin-top:7px;padding:6px 9px;background:rgba(0,0,0,0.18);border-radius:7px;border-right:3px solid rgba(255,255,255,0.08);line-height:1.5;}
+
+.reset-btn{margin-top:1rem;padding:8px 18px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:'Rubik',sans-serif;font-size:13px;cursor:pointer;transition:all .15s;}
+.reset-btn:hover{border-color:rgba(255,255,255,0.2);color:var(--text);}
+.hidden{display:none;}
+.footer{text-align:center;padding:1.5rem 1rem;font-size:11px;color:var(--muted);border-top:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="hero-tag">⚽ ג'ורנאדה אחרונה · ליגה הספרדית</div>
+  <h1>מי <span>יורד?</span></h1>
+  <p class="hero-sub">בחרו תרחיש לפי תוצאות המשחקים</p>
+  <div class="ass-row">
+    <div class="ass green">✅ מאיורקה ניצחה → 42 נק'</div>
+    <div class="ass red">⬇ אוביידו יורדת (ודאי)</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- MODE TOGGLE -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeA-btn" onclick="setMode('A')">
+      <span class="mode-tag">תרחיש א'</span>
+      ג'ירונה ניצחה את אלצ'ה
+    </button>
+    <button class="mode-btn" id="modeB-btn" onclick="setMode('B')">
+      <span class="mode-tag">תרחיש ב'</span>
+      ג'ירונה לא ניצחה
+    </button>
+  </div>
+
+  <!-- MODE A -->
+  <div id="modeA">
+    <div class="section-label">ג'ירונה → 43 נק' (נשארת) · אלצ'ה → 42 נק' · מי עוד הגיע ל-42?</div>
+    <div class="scen-grid">
+      <button class="scen-btn" onclick="pick('A','pair_elche',this)">
+        <span class="st">צמד</span>
+        <span class="ss">מאיורקה + אלצ'ה</span>
+      </button>
+      <button class="scen-btn" onclick="pick('A','pair_osasuna',this)">
+        <span class="st">צמד</span>
+        <span class="ss">מאיורקה + אוסאסונה</span>
+      </button>
+      <button class="scen-btn" onclick="pick('A','pair_levante',this)">
+        <span class="st">צמד</span>
+        <span class="ss">מאיורקה + לבאנטה</span>
+      </button>
+      <button class="scen-btn" onclick="pick('A','triple_eo',this)">
+        <span class="st">שלישייה</span>
+        <span class="ss">מאיורקה + אלצ'ה + אוסאסונה</span>
+      </button>
+      <button class="scen-btn" onclick="pick('A','triple_el',this)">
+        <span class="st">שלישייה</span>
+        <span class="ss">מאיורקה + אלצ'ה + לבאנטה</span>
+      </button>
+      <button class="scen-btn" onclick="pick('A','triple_ol',this)">
+        <span class="st">שלישייה</span>
+        <span class="ss">מאיורקה + אוסאסונה + לבאנטה</span>
+      </button>
+      <button class="scen-btn" style="grid-column:1/-1" onclick="pick('A','quad',this)">
+        <span class="st">רביעייה</span>
+        <span class="ss">מאיורקה + אלצ'ה + אוסאסונה + לבאנטה</span>
+      </button>
+    </div>
+    <div id="resultA" class="hidden"></div>
+  </div>
+
+  <!-- MODE B -->
+  <div id="modeB" class="hidden">
+    <div class="section-label">ג'ירונה → יורדת (ב') · אלצ'ה מעל 42 · מי עוד הגיע ל-42 עם מאיורקה?</div>
+    <div class="scen-grid">
+      <button class="scen-btn special" style="grid-column:1/-1" onclick="pick('B','none',this)">
+        <span class="st">אף אחד — מאיורקה לבד ב-42</span>
+        <span class="ss">אוסאסונה ולבאנטה לא הגיעו ל-42</span>
+      </button>
+      <button class="scen-btn" onclick="pick('B','osasuna',this)">
+        <span class="st">צמד</span>
+        <span class="ss">מאיורקה + אוסאסונה</span>
+      </button>
+      <button class="scen-btn" onclick="pick('B','levante',this)">
+        <span class="st">צמד</span>
+        <span class="ss">מאיורקה + לבאנטה</span>
+      </button>
+      <button class="scen-btn" style="grid-column:1/-1" onclick="pick('B','both',this)">
+        <span class="st">שלישייה</span>
+        <span class="ss">מאיורקה + אוסאסונה + לבאנטה</span>
+      </button>
+    </div>
+    <div id="resultB" class="hidden"></div>
+  </div>
+
+</div>
+<div class="footer">מאזן פנימי בין קבוצות שוות · ליגה הספרדית · ג'ורנאדה 38</div>
+
+<script>
+const N = { mallorca:'מאיורקה', elche:"אלצ'ה", osasuna:'אוסאסונה', levante:'לבאנטה', oviedo:'אוביידו', girona:"ג'ירונה" };
+
+const PP = {
+  mallorca:{ elche:3, osasuna:2, levante:1 },
+  elche:   { mallorca:3, osasuna:2, levante:3 },
+  osasuna: { mallorca:2, elche:2, levante:3 },
+  levante: { mallorca:4, elche:3, osasuna:3 },
+};
+
+const REASONS = {
+  A:{
+    pair_elche:   'מאיורקה מובילה בהפרש שערים פנימי — 4:3',
+    pair_osasuna: 'שוויון בנקודות ובהפרש שערים פנימי — מאיורקה מובילה בהפרש שערים כללי (מינוס 5 לעומת מינוס 13)',
+    pair_levante: 'לבאנטה עם יתרון ברור — ניצחון ותיקו במפגשים פנימיים',
+    triple_eo:    'מאיורקה עם 5 נק\' ועדיפות על אלצ\'ה בצמד (הפרש שערים 4:3)',
+    triple_el:    'לבאנטה 7 נק\' · אלצ\'ה 6 נק\' · מאיורקה 4 נק\' — מאיורקה בתחתית',
+    triple_ol:    'לבאנטה 7 נק\' · אוסאסונה 5 נק\' · מאיורקה 3 נק\' — מאיורקה בתחתית',
+    quad:         'לבאנטה 7 · אלצ\'ה 6 · אוסאסונה 5 · מאיורקה 3 — מאיורקה בתחתית',
+  },
+  B:{
+    none:    'מאיורקה היחידה ב-42 — ניצלת אוטומטית',
+    osasuna: 'שוויון בנקודות ובהפרש שערים פנימי — מאיורקה מובילה בהפרש שערים כללי (מינוס 5 לעומת מינוס 13)',
+    levante: 'לבאנטה עם יתרון ברור — ניצחון ותיקו במפגשים פנימיים',
+    both:    'לבאנטה 7 נק\' · אוסאסונה 5 נק\' · מאיורקה 3 נק\' — מאיורקה בתחתית',
+  }
+};
+
+const GROUPS = {
+  A:{
+    pair_elche:  { g:['mallorca','elche'],                     numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+    pair_osasuna:{ g:['mallorca','osasuna'],                   numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+    pair_levante:{ g:['mallorca','levante'],                   numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+    triple_eo:   { g:['mallorca','elche','osasuna'],           numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+    triple_el:   { g:['mallorca','elche','levante'],           numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+    triple_ol:   { g:['mallorca','osasuna','levante'],         numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+    quad:        { g:['mallorca','elche','osasuna','levante'], numRel:2, certain:['oviedo'], safe_extra:['girona'] },
+  },
+  B:{
+    none:    { g:['mallorca'],                    numRel:1, certain:['oviedo','girona'], safe_extra:['elche'] },
+    osasuna: { g:['mallorca','osasuna'],          numRel:1, certain:['oviedo','girona'], safe_extra:['elche'] },
+    levante: { g:['mallorca','levante'],          numRel:1, certain:['oviedo','girona'], safe_extra:['elche'] },
+    both:    { g:['mallorca','osasuna','levante'],numRel:1, certain:['oviedo','girona'], safe_extra:['elche'] },
+  }
+};
+
+let currentMode = 'A';
+
+function setMode(m) {
+  currentMode = m;
+  document.getElementById('modeA').classList.toggle('hidden', m!=='A');
+  document.getElementById('modeB').classList.toggle('hidden', m!=='B');
+  document.getElementById('modeA-btn').classList.toggle('active', m==='A');
+  document.getElementById('modeB-btn').classList.toggle('active', m==='B');
+  document.querySelectorAll('.scen-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('resultA').classList.add('hidden');
+  document.getElementById('resultB').classList.add('hidden');
+}
+
+function pick(mode, key, btn) {
+  document.querySelectorAll(`#mode${mode} .scen-btn`).forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  const sc = GROUPS[mode][key];
+  const resultEl = document.getElementById('result'+mode);
+  resultEl.innerHTML = buildResult(mode, key, sc);
+  resultEl.classList.remove('hidden');
+  setTimeout(()=>resultEl.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+function buildResult(mode, key, sc) {
+  const {g, numRel, certain, safe_extra} = sc;
+
+  // Compute internal pts
+  const pts = {};
+  g.forEach(t => { pts[t]=0; g.forEach(o=>{ if(o!==t) pts[t]+=(PP[t]||{})[o]||0; }); });
+  const sorted = [...g].sort((a,b)=>pts[b]-pts[a]);
+
+  const relegatedFromGroup = sorted.slice(sorted.length - numRel);
+  const safeFromGroup = sorted.slice(0, sorted.length - numRel);
+  const mallorcaStays = safeFromGroup.includes('mallorca');
+
+  const groupLabel = {1:'לבד',2:'צמד',3:'שלישייה',4:'רביעייה'}[g.length];
+  const modeDesc = mode==='A'
+    ? `ג'ירונה ניצחה ← נשארת (43 נק'). ${groupLabel} של ${g.length} קבוצות ב-42 נק' — ${numRel} יורדות מהקבוצה.`
+    : `ג'ירונה לא ניצחה ← יורדת. ${g.length===1?'מאיורקה לבד ב-42':'קבוצות ב-42 נק\''} — יורדת אחת מהקבוצה.`;
+
+  const downRows = [
+    ...certain.map(t=>`<div class="rrow down"><span>${N[t]}</span><span class="rbadge">ודאי</span></div>`),
+    ...relegatedFromGroup.map(t=>`<div class="rrow down"><span>${N[t]}</span><span class="rbadge">יורדת</span></div>`)
+  ].join('');
+
+  const upRows = [
+    ...safe_extra.map(t=>`<div class="rrow up"><span>${N[t]}</span><span class="rbadge">נשארת</span></div>`),
+    ...(mode==='A' ? [{name:N['girona'],note:'43 נק\''}] : []).map(x=>`<div class="rrow up"><span>${x.name}</span><span class="rbadge">${x.note}</span></div>`),
+    ...safeFromGroup.map(t=>`<div class="rrow up"><span>${N[t]}</span><span class="rbadge">נשארת</span></div>`)
+  ].join('');
+
+  const intRows = g.length > 1 ? sorted.map((t,i)=>{
+    const isRel = i >= sorted.length - numRel;
+    return `<div class="int-row ${isRel?'faded':''}">
+      <span class="int-pos">${i+1}</span>
+      <span class="int-name">${N[t]}</span>
+      <span class="int-pts">${pts[t]} נק'</span>
+      <span class="int-badge ${isRel?'r':'s'}">${isRel?'יורדת':'נשארת'}</span>
+    </div>`;
+  }).join('') : '';
+
+  return `<div class="result-card ${mallorcaStays?'safe':'danger'}">
+    <div class="result-icon">${mallorcaStays?'✅':'⬇️'}</div>
+    <div class="result-title">${mallorcaStays?'מאיורקה נשארת!':'מאיורקה יורדת'}</div>
+    <div class="result-desc">${modeDesc}</div>
+
+    <div class="box">
+      <div class="box-label">⬇ 3 היורדות</div>
+      ${downRows}
+    </div>
+    <div class="box" style="background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.12);">
+      <div class="box-label" style="color:var(--green)">✓ הנשארות</div>
+      ${upRows}
+    </div>
+    ${g.length > 1 ? `<div class="box-label" style="margin-bottom:.5rem">מאזן פנימי ב${groupLabel}</div>${intRows}` : ''}
+    <div class="reason">* ${REASONS[mode][key]}</div>
+    <button class="reset-btn" onclick="clearResult('${mode}')">← תרחיש אחר</button>
+  </div>`;
+}
+
+function clearResult(mode) {
+  document.querySelectorAll(`#mode${mode} .scen-btn`).forEach(b=>b.classList.remove('sel'));
+  document.getElementById('result'+mode).classList.add('hidden');
+}
+</script>
+</body>
+</html>
